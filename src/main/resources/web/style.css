@@ -1,0 +1,32 @@
+/* намеренно просто */
+body {
+  font-family: Times New Roman, Times, serif;
+  font-size: 14px;
+  margin: 12px;
+}
+
+select, button {
+  font-family: Tahoma, sans-serif;
+  font-size: 13px;
+  margin-right: 4px;
+  margin-bottom: 4px;
+}
+
+table {
+  border-collapse: collapse;
+  background: #ffffcc;
+}
+
+th {
+  background: #cccccc;
+  font-weight: bold;
+}
+
+a { color: blue; }
+
+pre {
+  background: #f0f0f0;
+  border: 1px solid #999;
+  padding: 6px;
+  white-space: pre-wrap;
+}

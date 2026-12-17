@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Канбан — Уведомления родителям</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --col: #171a21;
+      --col-border: #2a2f3a;
+      --text: #e8eaed;
+      --muted: #9aa3b2;
+      --card: #1e2430;
+      --card-border: #3a4252;
+      --done: #22c55e;
+      --ba: #38bdf8;
+      --be: #f59e0b;
+      --qa: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 12px 24px;
+      margin-bottom: 16px;
+    }
+    header h1 { font-size: 1.2rem; font-weight: 650; }
+    header p { color: var(--muted); font-size: 0.9rem; }
+    .legend { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+    .chip {
+      font-size: 0.75rem; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid; font-weight: 650;
+    }
+    .chip.ba { color: var(--ba); border-color: var(--ba); }
+    .chip.be { color: var(--be); border-color: var(--be); }
+    .chip.qa { color: var(--qa); border-color: var(--qa); }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(190px, 1fr));
+      gap: 12px;
+      align-items: start;
+      overflow-x: auto;
+    }
+    .column {
+      background: var(--col);
+      border: 1px solid var(--col-border);
+      border-radius: 14px;
+      padding: 12px;
+      min-height: 440px;
+    }
+    .column.done {
+      border-color: rgba(34, 197, 94, 0.45);
+      box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.12);
+    }
+    .column-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; gap: 8px;
+    }
+    .column-head h2 { font-size: 0.9rem; font-weight: 650; }
+    .count {
+      font-size: 0.75rem; color: var(--muted);
+      background: #0f131a; border-radius: 999px; padding: 2px 8px;
+    }
+    .cards { display: flex; flex-direction: column; gap: 10px; min-height: 60px; }
+    .cards.drag-over {
+      outline: 2px dashed #4b5563; outline-offset: 4px; border-radius: 10px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: grab;
+      user-select: none;
+    }
+    .card:active { cursor: grabbing; }
+    .card.dragging { opacity: 0.45; }
+    .column.done .card {
+      border-color: var(--done);
+      box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.25);
+    }
+    .card-title {
+      font-size: 0.88rem; font-weight: 600; line-height: 1.35; margin-bottom: 10px;
+    }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px; }
+    .who, .when {
+      font-size: 0.72rem; font-weight: 650; padding: 3px 8px; border-radius: 8px;
+    }
+    .who.ba { background: rgba(56,189,248,.15); color: var(--ba); }
+    .who.be { background: rgba(245,158,11,.15); color: var(--be); }
+    .who.qa { background: rgba(167,139,250,.15); color: var(--qa); }
+    .who.all { background: rgba(156,163,175,.15); color: #d1d5db; }
+    .when {
+      background: #0f131a; color: var(--muted); border: 1px solid #2a2f3a;
+    }
+    footer { margin-top: 14px; color: var(--muted); font-size: 0.8rem; }
+    button.reset {
+      margin-top: 10px; background: transparent; color: var(--muted);
+      border: 1px solid #2a2f3a; border-radius: 8px; padding: 6px 10px; cursor: pointer;
+    }
+    button.reset:hover { color: var(--text); }
+    @media (max-width: 1100px) {
+      .board { grid-template-columns: repeat(5, 230px); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Уведомления родителям</h1>
+    <p>БА · Backend · Тестер</p>
+    <div class="legend">
+      <span class="chip ba">БА</span>
+      <span class="chip be">Backend</span>
+      <span class="chip qa">Тестер</span>
+    </div>
+  </header>
+
+  <div class="board" id="board"></div>
+  <footer>
+    Тащите карточки мышкой. Состояние хранится в браузере.
+    Роли впишите в docs/ROLI.md.
+    <br />
+    <button class="reset" type="button" id="resetBtn">Сбросить доску к стартовому плану</button>
+  </footer>
+
+  <script>
+    const COLUMNS = [
+      { id: "queue", title: "На очереди" },
+      { id: "dev", title: "В разработке" },
+      { id: "wait-test", title: "Ожидает тестирования" },
+      { id: "test", title: "Тестирование" },
+      { id: "done", title: "Готово", done: true },
+    ];
+
+    const PEOPLE = {
+      ba: "БА",
+      be: "Backend",
+      qa: "Тестер",
+      all: "Команда",
+    };
+
+    // Всё с нуля: почти всё в «На очереди»
+    const DEFAULT_CARDS = [
+      { id: "c1", col: "queue", title: "Вписать ФИО в docs/ROLI.md", who: "all", due: "сегодня" },
+      { id: "c2", col: "queue", title: "Дописать ответы на вопросы в 02-analiz-dannyh.md", who: "ba", due: "16.12" },
+      { id: "c3", col: "queue", title: "Уточнить: слать всем или только с долгами", who: "ba", due: "16.12" },
+      { id: "c4", col: "queue", title: "Проверить открытие проекта в IDEA + Run Main", who: "be", due: "16.12" },
+      { id: "c5", col: "queue", title: "Парсер academic_performance (баллы)", who: "be", due: "17.12" },
+      { id: "c6", col: "queue", title: "Парсер student_control_points_debt (КТ)", who: "be", due: "17.12" },
+      { id: "c7", col: "queue", title: "Парсер Kontakty.xlsx", who: "be", due: "17.12" },
+      { id: "c8", col: "queue", title: "Склейка студента + дисциплин + контакта", who: "be", due: "18.12" },
+      { id: "c9", col: "queue", title: "PDF по образцу уведомления", who: "be", due: "19.12" },
+      { id: "c10", col: "queue", title: "Кейс без контакта (Малинов) — лог, не падать", who: "be", due: "19.12" },
+      { id: "c11", col: "queue", title: "Отправка email на тестовую почту", who: "be", due: "20.12" },
+      { id: "c12", col: "queue", title: "Чек-лист: прогнать 05-cheklist.md", who: "qa", due: "20.12" },
+      { id: "c13", col: "queue", title: "Сверить 1–2 PDF с цифрами из Excel", who: "qa", due: "20.12" },
+      { id: "c14", col: "queue", title: "Записать баги в bagi.md (если будут)", who: "qa", due: "по ходу" },
+      { id: "c15", col: "queue", title: "Критерии приёмки из ТЗ — финальная галочка", who: "ba", due: "сдача" },
+    ];
+
+    const STORAGE_KEY = "uvedomleniya-kanban-roles-v1";
+
+    function loadCards() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return structuredClone(DEFAULT_CARDS);
+    }
+
+    function saveCards(cards) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+    }
+
+    let cards = loadCards();
+    let dragId = null;
+
+    function render() {
+      const board = document.getElementById("board");
+      board.innerHTML = "";
+      for (const col of COLUMNS) {
+        const colCards = cards.filter((c) => c.col === col.id);
+        const el = document.createElement("section");
+        el.className = "column" + (col.done ? " done" : "");
+        el.innerHTML = `
+          <div class="column-head">
+            <h2>${col.title}</h2>
+            <span class="count">${colCards.length}</span>
+          </div>
+          <div class="cards" data-col="${col.id}"></div>`;
+        const list = el.querySelector(".cards");
+        list.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          list.classList.add("drag-over");
+        });
+        list.addEventListener("dragleave", () => list.classList.remove("drag-over"));
+        list.addEventListener("drop", (e) => {
+          e.preventDefault();
+          list.classList.remove("drag-over");
+          const card = cards.find((c) => c.id === dragId);
+          if (!card) return;
+          card.col = col.id;
+          saveCards(cards);
+          render();
+        });
+        for (const card of colCards) list.appendChild(renderCard(card));
+        board.appendChild(el);
+      }
+    }
+
+    function renderCard(card) {
+      const el = document.createElement("article");
+      el.className = "card";
+      el.draggable = true;
+      el.innerHTML = `
+        <div class="card-title">${escapeHtml(card.title)}</div>
+        <div class="meta">
+          <span class="who ${card.who}">${PEOPLE[card.who] || card.who}</span>
+          <span class="when">${escapeHtml(card.due)}</span>
+        </div>`;
+      el.addEventListener("dragstart", () => {
+        dragId = card.id;
+        el.classList.add("dragging");
+      });
+      el.addEventListener("dragend", () => {
+        dragId = null;
+        el.classList.remove("dragging");
+      });
+      return el;
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("Сбросить доску к стартовому плану?")) return;
+      cards = structuredClone(DEFAULT_CARDS);
+      saveCards(cards);
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

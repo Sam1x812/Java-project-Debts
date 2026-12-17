@@ -1,0 +1,11 @@
+target/
+out/
+.idea/
+*.iml
+*.class
+*.log
+.DS_Store
+Thumbs.db
+src/main/resources/application.properties
+application.properties
+*.env

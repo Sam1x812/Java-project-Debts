@@ -1,0 +1,5 @@
+mail.smtp.host=smtp.gmail.com
+mail.smtp.port=587
+mail.smtp.username=ssmixgo1001@gmail.com
+mail.from=ssmixgo1001@gmail.com
+mail.smtp.password=СЮДА_ПАРОЛЬ_ПРИЛОЖЕНИЯ

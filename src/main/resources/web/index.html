@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>уведомления</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<p><b>уведомления родителям</b></p>
+
+<hr>
+
+студент:
+<select id="studentSelect">
+  <option value="">---</option>
+</select>
+<button type="button" id="btnReload">загрузить</button>
+<button type="button" id="btnShow">показать</button>
+<button type="button" id="btnPdf">pdf</button>
+<button type="button" id="btnSend">отправить</button>
+<button type="button" id="btnAll">все pdf</button>
+
+<hr>
+
+<div id="info"></div>
+
+<p>таблица:</p>
+<table id="tbl" border="1" cellpadding="4" cellspacing="0">
+  <thead>
+    <tr>
+      <th>Дисциплина</th>
+      <th>Прошло КТ</th>
+      <th>Зачтено КТ</th>
+      <th>На проверке</th>
+      <th>Долговые КТ</th>
+      <th>Доступно баллов</th>
+      <th>Набрано баллов</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<hr>
+<p>pdf:</p>
+<div id="pdfs"></div>
+
+<hr>
+<pre id="log"></pre>
+
+<script src="/app.js"></script>
+</body>
+</html>
