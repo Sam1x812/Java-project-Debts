@@ -1,53 +1,133 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <title>уведомления</title>
-  <link rel="stylesheet" href="/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Уведомления родителям</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="brand" href="/" title="LXP IThub">
+        <img class="brand-logo" src="/logo-lxp.svg" alt="LXP IThub" width="62" height="44" />
+      </a>
+      <nav class="topnav">
+        <button type="button" class="nav-item active" data-view="students">Студенты</button>
+        <button type="button" class="nav-item" data-view="upload">Загрузка Excel</button>
+        <button type="button" class="nav-item" data-view="pdfs">PDF</button>
+      </nav>
+    </div>
+  </header>
 
-<p><b>уведомления родителям</b></p>
+  <div class="shell">
+    <main class="content">
+      <section class="view" id="view-students">
+        <div class="workspace">
+          <aside class="card workspace-pane workspace-action">
+            <div id="detailEmpty" class="detail-empty">
+              <p class="muted">Выберите студента справа</p>
+            </div>
 
-<hr>
+            <div id="detailCard" hidden>
+              <div class="page-head compact">
+                <div>
+                  <h2 id="detailTitle">—</h2>
+                  <p class="muted" id="detailMeta"></p>
+                </div>
+              </div>
+              <div class="actions detail-actions">
+                <button type="button" class="btn btn-secondary" id="btnPdf">PDF</button>
+                <button type="button" class="btn btn-primary" id="btnSend">Отправить</button>
+              </div>
+              <div class="table-wrap detail-table">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>Дисциплина</th>
+                      <th>Прошло</th>
+                      <th>Зачтено</th>
+                      <th>На проверке</th>
+                      <th>Долг</th>
+                      <th>Доступно</th>
+                      <th>Набрано</th>
+                    </tr>
+                  </thead>
+                  <tbody id="detailRows"></tbody>
+                </table>
+              </div>
+            </div>
+          </aside>
 
-студент:
-<select id="studentSelect">
-  <option value="">---</option>
-</select>
-<button type="button" id="btnReload">загрузить</button>
-<button type="button" id="btnShow">показать</button>
-<button type="button" id="btnPdf">pdf</button>
-<button type="button" id="btnSend">отправить</button>
-<button type="button" id="btnAll">все pdf</button>
+          <div class="card workspace-pane workspace-list">
+            <div class="toolbar">
+              <input type="search" id="search" class="input" placeholder="Поиск по ФИО или группе" />
+              <span class="muted" id="countLabel">0</span>
+            </div>
+            <div class="table-wrap list-table">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>ФИО</th>
+                    <th>Группа</th>
+                    <th>Долг КТ</th>
+                    <th>Заказчик</th>
+                  </tr>
+                </thead>
+                <tbody id="studentRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
 
-<hr>
+      <section class="view" id="view-upload" hidden>
+        <div class="page-head">
+          <div>
+            <h1>Загрузка Excel</h1>
+            <p class="muted">Можно заменить любую из трёх таблиц задания</p>
+          </div>
+        </div>
+        <div class="upload-grid">
+          <label class="upload-card">
+            <span class="upload-title">Успеваемость</span>
+            <span class="muted">academic_performance</span>
+            <input type="file" accept=".xlsx" data-kind="performance" />
+            <span class="upload-status" id="st-performance">текущий файл в data/</span>
+          </label>
+          <label class="upload-card">
+            <span class="upload-title">Долги по КТ</span>
+            <span class="muted">student_control_points_debt</span>
+            <input type="file" accept=".xlsx" data-kind="debt" />
+            <span class="upload-status" id="st-debt">текущий файл в data/</span>
+          </label>
+          <label class="upload-card">
+            <span class="upload-title">Контакты</span>
+            <span class="muted">Kontakty.xlsx</span>
+            <input type="file" accept=".xlsx" data-kind="contacts" />
+            <span class="upload-status" id="st-contacts">текущий файл в data/</span>
+          </label>
+        </div>
+      </section>
 
-<div id="info"></div>
+      <section class="view" id="view-pdfs" hidden>
+        <div class="page-head">
+          <div>
+            <h1>Готовые PDF</h1>
+            <p class="muted">Файлы из папки out/</p>
+          </div>
+        </div>
+        <div class="card">
+          <ul class="list" id="pdfList"></ul>
+        </div>
+      </section>
 
-<p>таблица:</p>
-<table id="tbl" border="1" cellpadding="4" cellspacing="0">
-  <thead>
-    <tr>
-      <th>Дисциплина</th>
-      <th>Прошло КТ</th>
-      <th>Зачтено КТ</th>
-      <th>На проверке</th>
-      <th>Долговые КТ</th>
-      <th>Доступно баллов</th>
-      <th>Набрано баллов</th>
-    </tr>
-  </thead>
-  <tbody></tbody>
-</table>
+    </main>
+  </div>
 
-<hr>
-<p>pdf:</p>
-<div id="pdfs"></div>
-
-<hr>
-<pre id="log"></pre>
-
-<script src="/app.js"></script>
+  <script src="/app.js"></script>
 </body>
 </html>

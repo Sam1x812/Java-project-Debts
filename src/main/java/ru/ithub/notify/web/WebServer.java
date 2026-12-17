@@ -6,6 +6,7 @@ import com.sun.net.httpserver.HttpServer;
 import ru.ithub.notify.mail.MailSender;
 import ru.ithub.notify.model.DisciplineResult;
 import ru.ithub.notify.model.Notification;
+import ru.ithub.notify.parser.ExcelPaths;
 import ru.ithub.notify.parser.PerformanceParser;
 import ru.ithub.notify.service.AppLog;
 import ru.ithub.notify.service.NotificationService;
@@ -65,6 +66,7 @@ public class WebServer {
         server.createContext("/api/log", ex -> {
             sendJson(ex, JsonUtil.arr(AppLog.recent()));
         });
+        server.createContext("/api/upload", this::handleUpload);
         server.createContext("/files/", this::handleFiles);
 
         server.setExecutor(null);
@@ -140,6 +142,53 @@ public class WebServer {
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("ok", result.ok);
         resp.put("message", result.message);
+        sendJson(ex, JsonUtil.obj(resp));
+    }
+
+    private void handleUpload(HttpExchange ex) throws IOException {
+        if ("OPTIONS".equalsIgnoreCase(ex.getRequestMethod())) {
+            Headers h = ex.getResponseHeaders();
+            h.set("Access-Control-Allow-Origin", "*");
+            h.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+            h.set("Access-Control-Allow-Headers", "Content-Type, X-Filename");
+            ex.sendResponseHeaders(204, -1);
+            return;
+        }
+        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            send(ex, 405, "{\"error\":\"POST only\"}");
+            return;
+        }
+
+        String path = ex.getRequestURI().getPath(); // /api/upload/contacts
+        String kind = path.substring("/api/upload".length());
+        if (kind.startsWith("/")) {
+            kind = kind.substring(1);
+        }
+        kind = kind.trim().toLowerCase();
+
+        Path target;
+        switch (kind) {
+            case "performance" -> target = ExcelPaths.PERFORMANCE;
+            case "debt" -> target = ExcelPaths.DEBT;
+            case "contacts" -> target = ExcelPaths.CONTACTS;
+            default -> {
+                send(ex, 400, "{\"error\":\"kind: performance|debt|contacts\"}");
+                return;
+            }
+        }
+
+        Files.createDirectories(ExcelPaths.DATA_DIR);
+        byte[] body = ex.getRequestBody().readAllBytes();
+        if (body.length < 100) {
+            send(ex, 400, "{\"error\":\"пустой файл\"}");
+            return;
+        }
+        Files.write(target, body);
+
+        AppLog.add("Загружен Excel (" + kind + "): " + target.getFileName());
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("ok", true);
+        resp.put("file", target.getFileName().toString());
         sendJson(ex, JsonUtil.obj(resp));
     }
 
@@ -253,7 +302,7 @@ public class WebServer {
         if (path.endsWith(".css")) return "text/css; charset=utf-8";
         if (path.endsWith(".js")) return "application/javascript; charset=utf-8";
         if (path.endsWith(".png")) return "image/png";
-        if (path.endsWith(".svg")) return "image/svg+xml";
+        if (path.endsWith(".svg")) return "image/svg+xml; charset=utf-8";
         return "application/octet-stream";
     }
 
