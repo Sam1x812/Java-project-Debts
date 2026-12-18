@@ -45,6 +45,33 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Upload JaCoCo coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report-java-${{ matrix.java }}
+          path: target/site/jacoco/**
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Publish coverage summary
+        if: always()
+        shell: bash
+        run: |
+          if [ -f target/site/jacoco/index.html ]; then
+            echo "## JaCoCo coverage (Java ${{ matrix.java }})" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "HTML report uploaded as artifact: \`jacoco-report-java-${{ matrix.java }}\`." >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            if [ -f target/site/jacoco/jacoco.csv ]; then
+              echo "| Class | Line missed | Line covered | Branch missed | Branch covered |" >> "$GITHUB_STEP_SUMMARY"
+              echo "|---|---:|---:|---:|---:|" >> "$GITHUB_STEP_SUMMARY"
+              tail -n +2 target/site/jacoco/jacoco.csv | head -n 20 | awk -F, '{printf "| %s | %s | %s | %s | %s |\n", $3, $8, $9, $6, $7}' >> "$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            echo "JaCoCo report not found (build may have failed before report phase)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Upload JAR
         if: matrix.java == '17'
         uses: actions/upload-artifact@v4
