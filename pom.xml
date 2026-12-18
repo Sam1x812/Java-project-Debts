@@ -14,6 +14,7 @@
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <surefire.jacoco.args></surefire.jacoco.args>
     </properties>
 
     <dependencies>
@@ -69,20 +70,28 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.2.5</version>
                 <configuration>
-                    <!-- @{argLine} allows JaCoCo to inject its agent while preserving any custom args -->
-                    <argLine>@{argLine}</argLine>
+                    <argLine>@{surefire.jacoco.args}</argLine>
                 </configuration>
             </plugin>
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>0.8.12</version>
+                <configuration>
+                    <!-- Store exec in temp dir to avoid non-ASCII path encoding issues on Windows -->
+                    <destFile>${java.io.tmpdir}/jacoco-${project.artifactId}.exec</destFile>
+                    <dataFile>${java.io.tmpdir}/jacoco-${project.artifactId}.exec</dataFile>
+                    <outputDirectory>${project.reporting.outputDirectory}/jacoco</outputDirectory>
+                </configuration>
                 <executions>
                     <execution>
                         <id>prepare-agent</id>
                         <goals>
                             <goal>prepare-agent</goal>
                         </goals>
+                        <configuration>
+                            <propertyName>surefire.jacoco.args</propertyName>
+                        </configuration>
                     </execution>
                     <execution>
                         <id>report</id>
